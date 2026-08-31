@@ -49,10 +49,23 @@ export class PubSub {
     keyCounter = 1;
     topics: TopicMap = {};
     private _trace = false;
+    private interceptors: Array<(event: PubSubEvent) => void> = [];
 
     constructor(public readonly name: string,
                 public readonly domain?: string,
                 public readonly module?: string) {
+    }
+
+    /**
+     * Register a callback that fires on every published event (after local broadcast).
+     * @return unsubscribe function
+     */
+    onAll(handler: (event: PubSubEvent) => void): () => void {
+        this.interceptors.push(handler)
+        return () => {
+            const idx = this.interceptors.indexOf(handler)
+            if (idx >= 0) this.interceptors.splice(idx, 1)
+        }
     }
 
     set trace(on: boolean) {
@@ -115,6 +128,8 @@ export class PubSub {
                 `Event published, but no one listened: ${JSON.stringify(event)}`
             );
         }
+
+        for (const fn of this.interceptors) fn(event)
     }
 
     private broadcast(
