@@ -1,6 +1,6 @@
 {
   "name": "@dharmax/pubsub",
-  "version": "1.2.0",
+  "version": "1.3.1",
   "description": "Powerful, compact pub-sub",
   "main": "dist/cjs/pubsub.js",
   "module": "dist/esm/pubsub.js",
