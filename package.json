@@ -1,20 +1,36 @@
 {
   "name": "@dharmax/pubsub",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Powerful, compact pub-sub",
-  "main": "dist/pubsub.js",
-  "types": "dist/pubsub.d.ts",
+  "main": "dist/cjs/pubsub.js",
+  "module": "dist/esm/pubsub.js",
+  "types": "dist/cjs/pubsub.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/esm/pubsub.js",
+      "require": "./dist/cjs/pubsub.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "npx tsc",
-    "prepublish": "npm run build"
+    "test": "ts-node src/test.ts",
+    "build:cjs": "npx tsc",
+    "build:esm": "npx tsc -p tsconfig.esm.json",
+    "build": "npm run build:cjs && npm run build:esm",
+    "prepublishOnly": "npm run build",
+    "docs": "npx typedoc --out docs src/pubsub.ts"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dharmax/pubsub.git"
   },
   "keywords": [
-    "pubsub","pub-sub","dispatcher","events"
+    "pubsub",
+    "pub-sub",
+    "dispatcher",
+    "events"
   ],
   "author": "Avi Tshuva, dharmax",
   "license": "ISC",
@@ -23,6 +39,8 @@
   },
   "homepage": "https://github.com/dharmax/pubsub",
   "devDependencies": {
-    "typescript": "^4.0.5"
+    "ts-node": "^10.9.2",
+    "typedoc": "^0.28.17",
+    "typescript": "^5.9.3"
   }
 }

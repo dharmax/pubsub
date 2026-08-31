@@ -4,7 +4,7 @@ This is a pub-sub dispatcher that has a few additional tweaks. It works with top
 wildcard (in the listener, of course) and it keeps the origin of the event, as well as a trace feature - which can both
 be useful to track intricate event flows.
 
-# installation
+# Installation
 
 `npm i @dharmax/pubsub`
 
@@ -17,7 +17,7 @@ import dispatcher from '@dharmax/pubsub'
 
 dispatcher.trigger('tester', 'my-topic:my-verb', {myString: 'my data'})
 
-dispatcher.trace( true)
+dispatcher.trace = true
 
 const myListener = dispatcher.on('my-topic:my-verb', event => {
     console.log({

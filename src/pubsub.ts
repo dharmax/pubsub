@@ -1,5 +1,9 @@
+export type PubSubHandler = (event: PubSubEvent) => boolean;
+export type SubscriptionSlot = Record<number, PubSubHandler>;
+export type TopicMap = Record<string, Record<string, SubscriptionSlot>>;
+
 export interface IPubSubHandle {
-    slot: any;
+    slot: SubscriptionSlot;
     key: number;
 }
 
@@ -8,11 +12,21 @@ export class PubSubEvent {
     constructor(public readonly topic: string,
                 public readonly verb: string,
                 public readonly origin: string,
-                public readonly data: string,) {
+                public readonly data: any,
+                public readonly dispatcher?: PubSub) {
+    }
+
+    get domain(): string | undefined {
+        return this.dispatcher?.domain
+    }
+
+    get module(): string | undefined {
+        return this.dispatcher?.module
     }
 
     toString() {
-        return `${this.topic}:${this.verb} From: ${this.origin} Data: ${JSON.stringify(
+        const prefix = this.domain ? `[@${this.domain}${this.module ? ':' + this.module : ''}] ` : ''
+        return `${prefix}${this.topic}:${this.verb} From: ${this.origin} Data: ${JSON.stringify(
             this.data
         )}`;
     }
@@ -21,8 +35,6 @@ export class PubSubEvent {
         return this.verb.endsWith("-request")
     }
 }
-
-let Trace = false
 
 /**
  * You can add "!" in the beginning of a topic name to indicate you expect the message to be handled and if it doesn't
@@ -35,20 +47,23 @@ let Trace = false
  */
 export class PubSub {
     keyCounter = 1;
-    topics: any = {};
+    topics: TopicMap = {};
+    private _trace = false;
 
-    constructor(public readonly name: string) {
+    constructor(public readonly name: string,
+                public readonly domain?: string,
+                public readonly module?: string) {
     }
 
     set trace(on: boolean) {
-        Trace = on
+        this._trace = on
     }
 
     get trace() {
-        return Trace
+        return this._trace
     }
 
-    private on_(cb: (event: PubSubEvent) => boolean, topic: string, verb: string): IPubSubHandle {
+    private on_(cb: PubSubHandler, topic: string, verb: string): IPubSubHandle {
         const slot = this.getSubscriptionsSlot(topic, verb);
         const key = this.keyCounter++;
         slot[key] = cb;
@@ -58,18 +73,21 @@ export class PubSub {
         };
     }
 
-    private once_(cb: (event: PubSubEvent) => boolean, topic: string, verb: string, timeout?: number) {
+    private once_(cb: PubSubHandler, topic: string, verb: string, timeout?: number): IPubSubHandle {
         let subscriptionHandle = this.on_(innerCb, topic, verb);
         let self = this;
-        timeout && setTimeout(() => {
-            self.off(subscriptionHandle);
-            console.log("expected event wasn't generated withing time limit");
-        }, timeout);
+        if (timeout) {
+            setTimeout(() => {
+                self.off(subscriptionHandle);
+                console.log("expected event wasn't generated withing time limit");
+            }, timeout);
+        }
 
         function innerCb(event: PubSubEvent): boolean {
             self.off(subscriptionHandle);
             return cb(event);
         }
+        return subscriptionHandle;
     }
 
     publish(origin: string, topic: string, verb: string, data?: any):void {
@@ -82,7 +100,8 @@ export class PubSub {
             topic,
             verb,
             origin,
-            data);
+            data,
+            this);
 
         const handled = {handled: false};
         let slot = this.getSubscriptionsSlot(topic, verb);
@@ -99,23 +118,23 @@ export class PubSub {
     }
 
     private broadcast(
-        slot: any | {},
+        slot: SubscriptionSlot,
         event: PubSubEvent,
         handled: { handled: boolean }
     ): boolean {
-        if (Trace)
+        if (this._trace)
             console.info(`${this.name} broadcasting ${event}`)
-        for (let cb of Object["values"](slot)) {
+        for (let cb of Object.values(slot)) {
             handled.handled = true
-            if ((<any>cb)(event)) {
+            if (cb(event)) {
                 return false
             }
         }
         return true
     }
 
-    private getSubscriptionsSlot(topic: string, verb: string) {
-        const t: any = this.topics[topic] || (this.topics[topic] = {})
+    private getSubscriptionsSlot(topic: string, verb: string): SubscriptionSlot {
+        const t = this.topics[topic] || (this.topics[topic] = {})
         return t[verb] || (t[verb] = {})
     }
 
@@ -129,7 +148,7 @@ export class PubSub {
         let [topic, verb] = event.split(":")
         verb = verb || "*"
 
-        let h = (e: PubSubEvent): boolean => {
+        let h: PubSubHandler = (e: PubSubEvent): boolean => {
             return !!handler(e, e.data)
         };
         return this.on_(h, topic, verb)
@@ -144,7 +163,7 @@ export class PubSub {
         let [topic, verb] = event.split(":");
         verb = verb || "*";
 
-        let h = (e: PubSubEvent): boolean => {
+        let h: PubSubHandler = (e: PubSubEvent): boolean => {
             return !!handler(e, e.data);
         };
         return this.once_(h, topic, verb);
@@ -166,9 +185,7 @@ export class PubSub {
      * @param data
      */
     triggerAsync(sender: string, eventOrTopic: string, dataOrVerb: string | any, data?: any): void {
-
-        // @ts-ignore
-        setTimeout(() => this.trigger(...arguments), 0)
+        setTimeout(() => this.trigger(sender, eventOrTopic, dataOrVerb, data), 0)
     }
 
     /**
