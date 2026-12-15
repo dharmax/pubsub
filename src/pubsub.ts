@@ -160,7 +160,7 @@ export class PubSub {
      * @return a handle, by which you can cancel the listening (using the off method here)
      */
     on(event: string, handler: (event: PubSubEvent, data: any) => boolean | void) {
-        let [topic, verb] = event.split(":")
+        let [topic = "", verb] = event.split(":")
         verb = verb || "*"
 
         let h: PubSubHandler = (e: PubSubEvent): boolean => {
@@ -175,7 +175,7 @@ export class PubSub {
      * @param handler
      */
     once(event: string, handler: (event: PubSubEvent, data: any) => boolean | void) {
-        let [topic, verb] = event.split(":");
+        let [topic = "", verb] = event.split(":");
         verb = verb || "*";
 
         let h: PubSubHandler = (e: PubSubEvent): boolean => {
@@ -212,7 +212,7 @@ export class PubSub {
      */
     trigger(sender: string, eventOrTopic: string, dataOrVerb: string | any, data?: any): void {
         if (eventOrTopic.includes(':')) {
-            let [topic, verb] = eventOrTopic.split(":");
+            const [topic = "", verb] = eventOrTopic.split(":");
             if (data) throw new Error("Unexpected parameter");
             this.trigger(sender, topic, verb, dataOrVerb);
             return;
