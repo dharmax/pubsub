@@ -7,12 +7,14 @@
   "types": "dist/cjs/pubsub.d.ts",
   "exports": {
     ".": {
+      "bun": "./src/pubsub.ts",
       "import": "./dist/esm/pubsub.js",
       "require": "./dist/cjs/pubsub.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "src/pubsub.ts"
   ],
   "scripts": {
     "test": "ts-node src/test.ts",
